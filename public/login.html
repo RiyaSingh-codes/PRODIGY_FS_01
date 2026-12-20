@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Login - Employee Management System</title>
+  <style>
+    body { font-family: Arial, sans-serif; background: #f4f6f8; display: flex; justify-content: center; padding-top: 60px; }
+    .box { background: #fff; padding: 30px; border-radius: 8px; width: 320px; box-shadow: 0 1px 6px rgba(0,0,0,0.15); }
+    h2 { text-align: center; margin-top: 0; }
+    input { width: 100%; padding: 10px; margin: 8px 0; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; }
+    button { width: 100%; padding: 10px; border: none; border-radius: 4px; background: #1976d2; color: #fff; cursor: pointer; margin-top: 8px; }
+    #message { text-align: center; min-height: 20px; margin-top: 10px; }
+    .error { color: #d32f2f; }
+    .success { color: #2e7d32; }
+    .toggle { text-align: center; margin-top: 14px; font-size: 14px; }
+    .toggle a { color: #1976d2; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <h2 id="title">Login</h2>
+    <input type="text" id="name" placeholder="Name" style="display:none;" />
+    <input type="email" id="email" placeholder="Email" />
+    <input type="password" id="password" placeholder="Password" />
+    <button id="submitBtn">Login</button>
+    <div id="message"></div>
+    <div class="toggle">
+      <span id="toggleText">New here?</span>
+      <a id="toggleLink">Sign up</a>
+    </div>
+  </div>
+
+  <script>
+    let isSignup = false;
+    const title = document.getElementById("title");
+    const nameInput = document.getElementById("name");
+    const submitBtn = document.getElementById("submitBtn");
+    const message = document.getElementById("message");
+    const toggleText = document.getElementById("toggleText");
+    const toggleLink = document.getElementById("toggleLink");
+
+    // Switch between Login and Signup
+    toggleLink.addEventListener("click", () => {
+      isSignup = !isSignup;
+      title.textContent = isSignup ? "Sign Up" : "Login";
+      submitBtn.textContent = isSignup ? "Create Account" : "Login";
+      nameInput.style.display = isSignup ? "block" : "none";
+      toggleText.textContent = isSignup ? "Already have an account?" : "New here?";
+      toggleLink.textContent = isSignup ? "Login" : "Sign up";
+      message.textContent = "";
+    });
+
+    submitBtn.addEventListener("click", async () => {
+      message.textContent = "";
+      const body = {
+        email: document.getElementById("email").value,
+        password: document.getElementById("password").value,
+      };
+      if (isSignup) body.name = nameInput.value;
+
+      const res = await fetch(isSignup ? "/auth/signup" : "/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      const data = await res.json();
+
+      if (!res.ok) {
+        message.className = "error";
+        message.textContent = data.error;
+        return;
+      }
+
+      if (isSignup) {
+        message.className = "success";
+        message.textContent = data.message;
+        toggleLink.click(); // go back to the login form
+        return;
+      }
+
+      localStorage.setItem("token", data.token);
+      localStorage.setItem("role", data.role);
+      localStorage.setItem("userName", data.name);
+      window.location.href = "/index.html";
+    });
+  </script>
+</body>
+</html>
